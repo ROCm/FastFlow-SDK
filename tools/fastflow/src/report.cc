@@ -2,8 +2,11 @@
 // SPDX-License-Identifier: MIT
 #include "fastflow_sdk/report.h"
 
+#include <algorithm>
 #include <ostream>
+#include <string>
 #include <utility>
+#include <vector>
 
 #include "fastflow_sdk/build_config.h"
 
@@ -62,22 +65,42 @@ void RenderJson(const Report& report, std::ostream& output) {
   output << ToJson(report).dump() << '\n';
 }
 
+namespace {
+
+constexpr const char* kTroubleshootingUrl =
+    "https://rocm.github.io/FastFlow-SDK/reference/troubleshooting/";
+
+// Matches the anchors build_tools/docs/cli.py generates for each check ID.
+std::string TroubleshootingAnchor(const std::string& check_id) {
+  std::string anchor = check_id;
+  std::replace(anchor.begin(), anchor.end(), '.', '-');
+  std::replace(anchor.begin(), anchor.end(), '_', '-');
+  return anchor;
+}
+
+void RenderCheck(const Check& check, std::ostream& output) {
+  output << "  [" << StatusName(check.status) << "] " << check.id;
+  if (!check.message.empty()) {
+    output << ": " << check.message;
+  }
+  output << '\n';
+}
+
+}  // namespace
+
 void RenderHuman(const Report& report, std::ostream& output, bool verbose) {
   output << "fastflow " << report.command << ": " << StatusName(report.status)
          << '\n';
   output << "  version: " << report.product.version << '\n';
   output << "  source revision: " << report.product.source_revision << '\n';
-  std::size_t passed = 0;
+  std::vector<const Check*> not_passed;
   for (const Check& check : report.checks) {
-    if (check.status == Status::kPass) {
-      ++passed;
+    if (check.status != Status::kPass) {
+      not_passed.push_back(&check);
     }
-    output << "  [" << StatusName(check.status) << "] " << check.id;
-    if (!check.message.empty()) {
-      output << ": " << check.message;
-    }
-    output << '\n';
+    RenderCheck(check, output);
   }
+  const std::size_t passed = report.checks.size() - not_passed.size();
   const bool show_data =
       !report.data.empty() && (verbose || !report.data_is_detail);
   if (show_data) {
@@ -89,10 +112,13 @@ void RenderHuman(const Report& report, std::ostream& output, bool verbose) {
   output << "\nfastflow " << report.command << ": " << StatusName(report.status)
          << " (" << passed << " of " << report.checks.size()
          << " checks passed)\n";
-  if (report.status != Status::kPass) {
-    output
-        << "Look up each check that did not pass at "
-           "https://rocm.github.io/FastFlow-SDK/reference/troubleshooting/\n";
+  if (!not_passed.empty()) {
+    output << "Did not pass:\n";
+    for (const Check* check : not_passed) {
+      RenderCheck(*check, output);
+      output << "    " << kTroubleshootingUrl << '#'
+             << TroubleshootingAnchor(check->id) << '\n';
+    }
   }
   if (!show_data && !report.data.empty()) {
     output << "Add --verbose for the device and driver details, or --json "

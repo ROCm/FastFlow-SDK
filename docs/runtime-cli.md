@@ -43,8 +43,9 @@ Global options may precede or follow the command:
 
 The [versioned JSON contract](contracts/runtime-cli-json.md) is intended for
 automation. Human output is informational and is not a stable parsing surface.
-It lists each check and ends with the overall result and the number of checks
-that passed. `doctor` and `self-test` print their device and driver details
+It lists each check and ends with the overall result, the number of checks
+that passed, and each check that did not pass with a link to its
+Troubleshooting entry. `doctor` and `self-test` print their device and driver details
 only with `--verbose`; the JSON report always includes them.
 
 `fastflow` does not run models. FastFlowLM's `flm`, installed alongside it,

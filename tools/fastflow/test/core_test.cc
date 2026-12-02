@@ -99,6 +99,15 @@ int main() {
   const std::string summary = "fastflow doctor: fail (1 of 2 checks passed)\n";
   assert(quiet_text.find(summary) != std::string::npos);
   assert(quiet_text.rfind("fastflow doctor:") == quiet_text.find(summary));
+  const std::string failure =
+      "Did not pass:\n  [fail] runtime.library.load: missing\n    "
+      "https://rocm.github.io/FastFlow-SDK/reference/troubleshooting/"
+      "#runtime-library-load\n";
+  assert(quiet_text.find(failure) != std::string::npos);
+  assert(quiet_text.find(failure) > quiet_text.find(summary));
+  assert(quiet_text.find("[pass] package.manifest") < quiet_text.find(summary));
+  assert(quiet_text.find("[pass] package.manifest", quiet_text.find(summary)) ==
+         std::string::npos);
   std::ostringstream loud;
   fastflow_sdk::RenderHuman(detailed, loud, true);
   assert(loud.str().find("marker_fact") != std::string::npos);
