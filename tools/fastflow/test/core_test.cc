@@ -82,6 +82,11 @@ int main() {
   fastflow_sdk::RenderJson(report, output);
   const nlohmann::json reparsed = nlohmann::json::parse(output.str());
   assert(reparsed == value);
+  assert(output.str().find('\n') == output.str().size() - 1);
+  std::ostringstream indented;
+  fastflow_sdk::RenderJson(report, indented, true);
+  assert(nlohmann::json::parse(indented.str()) == value);
+  assert(indented.str().find("\n  \"checks\"") != std::string::npos);
 
   fastflow_sdk::Report detailed = fastflow_sdk::MakeReport("doctor");
   fastflow_sdk::AddCheck(
@@ -92,7 +97,7 @@ int main() {
   detailed.data["probe"] = {{"marker_fact", 1}};
   detailed.data_is_detail = true;
   std::ostringstream quiet;
-  fastflow_sdk::RenderHuman(detailed, quiet, false);
+  fastflow_sdk::RenderHuman(detailed, quiet, {});
   const std::string quiet_text = quiet.str();
   assert(quiet_text.find("marker_fact") == std::string::npos);
   assert(quiet_text.find("--verbose") != std::string::npos);
@@ -109,13 +114,36 @@ int main() {
   assert(quiet_text.find("[pass] package.manifest", quiet_text.find(summary)) ==
          std::string::npos);
   std::ostringstream loud;
-  fastflow_sdk::RenderHuman(detailed, loud, true);
+  fastflow_sdk::RenderHuman(detailed, loud, {true, false});
   assert(loud.str().find("marker_fact") != std::string::npos);
   assert(loud.str().find("marker_fact") < loud.str().find(summary));
+  assert(loud.str().find('\x1b') == std::string::npos);
   detailed.data_is_detail = false;
+  detailed.data["devices"] = nlohmann::json::array(
+      {{{"name", "npu"},
+        {"firmware", nlohmann::json::array({{{"release", "1.1"}}})}}});
+  detailed.data["candidates"] = nlohmann::json::array({"a.dll"});
+  detailed.data["load_errors"] = nlohmann::json::array();
+  detailed.data["path"] = nullptr;
+  detailed.data["state"] = "";
   std::ostringstream primary;
-  fastflow_sdk::RenderHuman(detailed, primary, false);
-  assert(primary.str().find("marker_fact") != std::string::npos);
+  fastflow_sdk::RenderHuman(detailed, primary, {});
+  const std::string primary_text = primary.str();
+  assert(primary_text.find("Details:\n") != std::string::npos);
+  assert(primary_text.find("  candidates:\n    - a.dll\n") !=
+         std::string::npos);
+  assert(primary_text.find("  devices:\n    - firmware:\n        - release: "
+                           "1.1\n      name: npu\n") != std::string::npos);
+  assert(primary_text.find("  load_errors: none\n") != std::string::npos);
+  assert(primary_text.find("  path: none\n") != std::string::npos);
+  assert(primary_text.find("  state: none\n") != std::string::npos);
+  assert(primary_text.find("  probe:\n    marker_fact: 1\n") !=
+         std::string::npos);
+  assert(primary_text.find('{') == std::string::npos);
+  std::ostringstream colored;
+  fastflow_sdk::RenderHuman(detailed, colored, {false, true});
+  assert(colored.str().find("[\x1b[31mfail\x1b[0m]") != std::string::npos);
+  assert(colored.str().find("[\x1b[32mpass\x1b[0m]") != std::string::npos);
 
   fastflow_sdk::Report error = fastflow_sdk::MakeReport("probe");
   fastflow_sdk::AddCheck(error, {"internal.error",

@@ -1,7 +1,8 @@
 # Native runtime CLI JSON contract
 
 `fastflow --json <command>` writes exactly one UTF-8 JSON document followed by
-a newline to standard output. Diagnostics that are not part of the report are
+a newline to standard output. The document is on one line unless standard
+output is a terminal, where it is indented for reading. Diagnostics that are not part of the report are
 written to standard error. A failed health check or self-test still produces a
 complete report. If `--json` is present but invocation parsing fails, the CLI
 emits an `invocation` report containing `invocation.arguments` and exits 2.

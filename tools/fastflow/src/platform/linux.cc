@@ -282,6 +282,20 @@ std::optional<std::filesystem::path::string_type> NativeEnvironmentVariable(
 
 }  // namespace
 
+bool IsTerminal(StandardStream stream) {
+  return isatty(stream == StandardStream::kOutput ? STDOUT_FILENO
+                                                  : STDERR_FILENO) == 1;
+}
+
+bool EnableTerminalColor(StandardStream stream) {
+  const auto no_color = NativeEnvironmentVariable("NO_COLOR");
+  if (no_color && !no_color->empty()) {
+    return false;
+  }
+  const auto term = NativeEnvironmentVariable("TERM");
+  return IsTerminal(stream) && !(term && *term == "dumb");
+}
+
 std::filesystem::path ExecutablePath() {
   std::vector<char> buffer(4096);
   const ssize_t length =

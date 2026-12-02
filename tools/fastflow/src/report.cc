@@ -61,8 +61,8 @@ nlohmann::json ToJson(const Report& report) {
   return result;
 }
 
-void RenderJson(const Report& report, std::ostream& output) {
-  output << ToJson(report).dump() << '\n';
+void RenderJson(const Report& report, std::ostream& output, bool indent) {
+  output << ToJson(report).dump(indent ? 2 : -1) << '\n';
 }
 
 namespace {
@@ -78,19 +78,109 @@ std::string TroubleshootingAnchor(const std::string& check_id) {
   return anchor;
 }
 
-void RenderCheck(const Check& check, std::ostream& output) {
-  output << "  [" << StatusName(check.status) << "] " << check.id;
+class Styler {
+ public:
+  explicit Styler(bool color) : color_(color) {}
+
+  std::string Bold(const std::string& text) const { return Wrap("1", text); }
+
+  std::string StatusText(Status status) const {
+    return Wrap(status == Status::kPass ? "32" : "31", StatusName(status));
+  }
+
+ private:
+  std::string Wrap(const char* code, const std::string& text) const {
+    if (!color_) {
+      return text;
+    }
+    return std::string("\x1b[") + code + "m" + text + "\x1b[0m";
+  }
+
+  bool color_;
+};
+
+void RenderCheck(const Check& check, const Styler& style,
+                 std::ostream& output) {
+  output << "  [" << style.StatusText(check.status) << "] " << check.id;
   if (!check.message.empty()) {
     output << ": " << check.message;
   }
   output << '\n';
 }
 
+std::string ScalarText(const nlohmann::json& value) {
+  if (value.is_string()) {
+    std::string text = value.get<std::string>();
+    return text.empty() ? "none" : text;
+  }
+  if (value.is_null() || value.empty()) {
+    return "none";
+  }
+  return value.dump();
+}
+
+bool IsNested(const nlohmann::json& value) {
+  return value.is_structured() && !value.empty();
+}
+
+void RenderArray(const nlohmann::json& array, std::size_t indent,
+                 std::ostream& output);
+
+void RenderMember(const std::string& prefix, const std::string& key,
+                  const nlohmann::json& value, std::size_t child_indent,
+                  std::ostream& output);
+
+void RenderObject(const nlohmann::json& object, std::size_t indent,
+                  std::ostream& output) {
+  for (const auto& member : object.items()) {
+    RenderMember(std::string(indent, ' '), member.key(), member.value(),
+                 indent + 2, output);
+  }
+}
+
+void RenderMember(const std::string& prefix, const std::string& key,
+                  const nlohmann::json& value, std::size_t child_indent,
+                  std::ostream& output) {
+  output << prefix << key << ':';
+  if (!IsNested(value)) {
+    output << ' ' << ScalarText(value) << '\n';
+    return;
+  }
+  output << '\n';
+  if (value.is_object()) {
+    RenderObject(value, child_indent, output);
+  } else {
+    RenderArray(value, child_indent, output);
+  }
+}
+
+void RenderArray(const nlohmann::json& array, std::size_t indent,
+                 std::ostream& output) {
+  const std::string margin(indent, ' ');
+  for (const nlohmann::json& item : array) {
+    if (item.is_object() && !item.empty()) {
+      bool first = true;
+      for (const auto& member : item.items()) {
+        RenderMember(margin + (first ? "- " : "  "), member.key(),
+                     member.value(), indent + 4, output);
+        first = false;
+      }
+    } else if (IsNested(item)) {
+      output << margin << "-\n";
+      RenderArray(item, indent + 2, output);
+    } else {
+      output << margin << "- " << ScalarText(item) << '\n';
+    }
+  }
+}
+
 }  // namespace
 
-void RenderHuman(const Report& report, std::ostream& output, bool verbose) {
-  output << "fastflow " << report.command << ": " << StatusName(report.status)
-         << '\n';
+void RenderHuman(const Report& report, std::ostream& output,
+                 const HumanOptions& options) {
+  const Styler style(options.color);
+  output << style.Bold("fastflow " + report.command) << ": "
+         << style.StatusText(report.status) << '\n';
   output << "  version: " << report.product.version << '\n';
   output << "  source revision: " << report.product.source_revision << '\n';
   std::vector<const Check*> not_passed;
@@ -98,24 +188,26 @@ void RenderHuman(const Report& report, std::ostream& output, bool verbose) {
     if (check.status != Status::kPass) {
       not_passed.push_back(&check);
     }
-    RenderCheck(check, output);
+    RenderCheck(check, style, output);
   }
   const std::size_t passed = report.checks.size() - not_passed.size();
   const bool show_data =
-      !report.data.empty() && (verbose || !report.data_is_detail);
+      !report.data.empty() && (options.verbose || !report.data_is_detail);
   if (show_data) {
-    output << report.data.dump(2) << '\n';
+    output << '\n' << style.Bold("Details:") << '\n';
+    RenderObject(report.data, 2, output);
   }
   if (report.checks.empty()) {
     return;
   }
-  output << "\nfastflow " << report.command << ": " << StatusName(report.status)
-         << " (" << passed << " of " << report.checks.size()
-         << " checks passed)\n";
+  output << '\n'
+         << style.Bold("fastflow " + report.command) << ": "
+         << style.StatusText(report.status) << " (" << passed << " of "
+         << report.checks.size() << " checks passed)\n";
   if (!not_passed.empty()) {
     output << "Did not pass:\n";
     for (const Check* check : not_passed) {
-      RenderCheck(*check, output);
+      RenderCheck(*check, style, output);
       output << "    " << kTroubleshootingUrl << '#'
              << TroubleshootingAnchor(check->id) << '\n';
     }

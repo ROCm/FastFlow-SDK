@@ -54,6 +54,12 @@ std::filesystem::path LongPath(const std::filesystem::path& path);
 inline std::string PathToUtf8(const std::filesystem::path& path) {
   return path.u8string();
 }
+enum class StandardStream { kOutput, kError };
+
+bool IsTerminal(StandardStream stream);
+// True when `stream` is a terminal, NO_COLOR is unset or empty, and the
+// terminal renders ANSI colors. On Windows this enables them on the console.
+bool EnableTerminalColor(StandardStream stream);
 std::string OperatingSystemName();
 std::string ProcessArchitecture();
 ProbeResult CollectPlatformProbe(const ProbeOptions& options = {});
