@@ -60,7 +60,7 @@ int RunMain(std::vector<std::string> arguments) {
     if (parsed.invocation->json) {
       fastflow_sdk::RenderJson(report, std::cout);
     } else {
-      fastflow_sdk::RenderHuman(report, std::cout);
+      fastflow_sdk::RenderHuman(report, std::cout, parsed.invocation->verbose);
     }
     return fastflow_sdk::ExitCode(report);
   } catch (const std::exception& error) {
@@ -72,7 +72,7 @@ int RunMain(std::vector<std::string> arguments) {
     if (parsed.invocation->json) {
       fastflow_sdk::RenderJson(report, std::cout);
     } else {
-      fastflow_sdk::RenderHuman(report, std::cerr);
+      fastflow_sdk::RenderHuman(report, std::cerr, parsed.invocation->verbose);
     }
     return 2;
   }

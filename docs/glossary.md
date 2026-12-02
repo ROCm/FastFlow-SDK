@@ -11,7 +11,8 @@ documentation. This page maps them.
 | AIE | AI Engine: the array of compute, memory, and shim (I/O) tiles inside the NPU. | AI Engine array |
 | `amdxdna` | The Linux kernel driver for AMD NPUs. | XDNA driver, KMD |
 | FastFlow SDK | This stack: FastFlowLM, HRX, iron-tools, and IRON in one install. | `fastflow-sdk` |
-| FastFlowLM | The NPU inference engine for language, vision, speech, and embedding models. | FLM, `flm` |
+| FastFlowLM | The NPU inference engine for language, vision, speech, and embedding models. Its `flm` command lists, runs, and serves models. | FLM, `flm` |
+| `fastflow` | The SDK's runtime CLI: checks and configures the NPU, driver, and HRX runtime. It does not run models; `flm` does. | |
 | HRX | HIP Runtime Extended: the runtime that loads and dispatches NPU programs. Replaces XRT for this stack. | `libhrx`, `hrx.dll` |
 | iron-tools | The AIE compiler toolchain and its Python API. | MLIR-AIE, `mlir-aie`, `aie`, `aie.iron` |
 | IRON (API) | The Python API in iron-tools for writing NPU designs: `ObjectFifo`, `Worker`, `Runtime`, `Program`, `@iron.jit`. | `aie.iron` |

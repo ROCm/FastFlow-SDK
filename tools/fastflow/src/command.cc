@@ -132,6 +132,10 @@ Global options:
 
 Power modes:
   default, powersaver, balanced, performance, turbo
+
+fastflow checks and configures the NPU runtime. To list, run, and serve
+models, use flm (FastFlowLM), which installs alongside it:
+  flm list, flm run <model>, flm serve <model>, flm --help
 )";
 }
 

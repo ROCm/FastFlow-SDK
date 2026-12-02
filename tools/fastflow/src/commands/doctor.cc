@@ -68,6 +68,7 @@ Report RunDoctor(const Invocation& invocation) {
 
   ProbeResult platform = CollectPlatformProbe();
   report.data["probe"] = std::move(platform.facts);
+  report.data_is_detail = true;
   for (const Check& check : platform.checks) {
     AddCheck(report, check);
   }

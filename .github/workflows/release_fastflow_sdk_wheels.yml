@@ -528,11 +528,9 @@ jobs:
           name: ${{ needs.prepare.outputs.release_name }}
           commit: ${{ needs.prepare.outputs.source_sha }}
           body: |
-            Linux and Windows ${{ needs.prepare.outputs.is_prerelease == 'true' && 'prerelease' || 'release' }} wheels for the FastFlow SDK compiler,
-            operator library, runtime, and FastFlowLM. Compiler bindings
-            support CPython 3.12, 3.13, and 3.14.
-            Tested standalone Linux `.tar.zst` and Windows `.zip` runtime
-            archives are attached to this release.
+            Linux and Windows ${{ needs.prepare.outputs.is_prerelease == 'true' && 'prerelease' || 'release' }} of the FastFlow SDK: FastFlowLM, the
+            HRX runtime, the iron-tools compiler, and the IRON operator library
+            for AMD Ryzen AI XDNA2 (NPU2) NPUs.
 
             Source ref: ${{ needs.prepare.outputs.ref }}
             Source commit: ${{ needs.prepare.outputs.source_sha }}
@@ -543,23 +541,67 @@ jobs:
             aggregated under the packaged `release` policy, and attached with
             the aggregate `.sha256` sidecar.
 
-            Install FastFlowLM and its matching runtime dependency with:
+            ## Install
+
+            In a Python 3.12, 3.13, or 3.14 virtual environment on x86_64 Linux
+            or Windows:
 
             ```console
-            python -m pip install --find-links "${{ github.server_url }}/${{ github.repository }}/releases/expanded_assets/${{ needs.prepare.outputs.tag_name }}" fastflow-sdk-fastflowlm==${{ needs.prepare.outputs.package_version }}
+            ${{ needs.prepare.outputs.is_prerelease == 'true' && format('python -m pip install --pre --only-binary=:all: --extra-index-url https://rocm.github.io/FastFlow-SDK/simple "fastflow-sdk=={0}"', needs.prepare.outputs.package_version) || format('python -m pip install "fastflow-sdk=={0}"', needs.prepare.outputs.package_version) }}
             ```
 
-            Install the matching compiler core and CPython bindings with:
+            You do not need to download any of the assets below to install.
+            See [Install](https://rocm.github.io/FastFlow-SDK/install/) for
+            creating the virtual environment.
+
+            ## First run
 
             ```console
-            python -m pip install --find-links "${{ github.server_url }}/${{ github.repository }}/releases/expanded_assets/${{ needs.prepare.outputs.tag_name }}" fastflow-sdk-compiler==${{ needs.prepare.outputs.package_version }}
+            fastflow doctor
+            fastflow self-test
+            flm list
+            flm run qwen3:0.6b
             ```
 
-            Install the IRON operator library (depends on the compiler) with:
+            `fastflow` checks the NPU, driver, and HRX runtime; `doctor` and
+            `self-test` end with a pass or fail line. `flm` is FastFlowLM, which
+            lists, runs, and serves models. `flm run` downloads the model on
+            first use and needs Hugging Face access; type `/bye` to leave the
+            chat. If a check fails, see
+            [Troubleshooting](https://rocm.github.io/FastFlow-SDK/reference/troubleshooting/).
+
+            ## Standalone archive (no Python)
+
+            `fastflow-sdk-windows-x86_64.zip` and
+            `fastflow-sdk-linux-x86_64.tar.zst` contain `flm` and `fastflow`
+            with the HRX runtime. Extract one and run `bin/fastflow self-test`
+            and `bin/flm run qwen3:0.6b` from its root. The archives run models
+            but cannot compile NPU programs.
+
+            ## Assets
+
+            - `fastflow-sdk-*-x86_64.zip` / `.tar.zst`: the standalone archives.
+            - `*.whl`: the component wheels, for installing without a package
+              index (`python -m pip install --find-links <download-dir> "fastflow-sdk==${{ needs.prepare.outputs.package_version }}"`)
+              and for qualification.
+            - `SHA256SUMS`, `*.sha256`, `*manifest.json`, `index.html`:
+              checksums, manifests, and a package-index page for the wheels.
+            - `candidate-*`, `qualification-*`: qualification evidence.
+
+            ## Install individual components
+
+            To install part of the SDK, download the wheels for your operating
+            system into one directory and install from it:
 
             ```console
-            python -m pip install --find-links "${{ github.server_url }}/${{ github.repository }}/releases/expanded_assets/${{ needs.prepare.outputs.tag_name }}" fastflow-sdk-ops==${{ needs.prepare.outputs.package_version }}
+            python -m pip install --find-links <download-dir> "fastflow-sdk-fastflowlm==${{ needs.prepare.outputs.package_version }}"
+            python -m pip install --find-links <download-dir> "fastflow-sdk-runtime==${{ needs.prepare.outputs.package_version }}"
+            python -m pip install --find-links <download-dir> "fastflow-sdk-compiler==${{ needs.prepare.outputs.package_version }}"
             ```
+
+            `fastflow-sdk-fastflowlm` installs its matching runtime. The runtime
+            and FastFlowLM need Python 3.11 or later; the compiler needs CPython
+            3.12, 3.13, or 3.14.
           artifacts: "release/*.whl,release/*.zip,release/*.tar.zst,release/*.sha256,release/*.zip.manifest.json,release/*.tar.zst.manifest.json,release/SHA256SUMS,release/candidate-SHA256SUMS,release/candidate-manifest.json,release/fastflow-sdk-release-manifest.json,release/index.html"
           artifactErrorsFailBuild: true
           draft: true

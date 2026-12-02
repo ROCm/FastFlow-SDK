@@ -62,20 +62,41 @@ void RenderJson(const Report& report, std::ostream& output) {
   output << ToJson(report).dump() << '\n';
 }
 
-void RenderHuman(const Report& report, std::ostream& output) {
+void RenderHuman(const Report& report, std::ostream& output, bool verbose) {
   output << "fastflow " << report.command << ": " << StatusName(report.status)
          << '\n';
   output << "  version: " << report.product.version << '\n';
   output << "  source revision: " << report.product.source_revision << '\n';
+  std::size_t passed = 0;
   for (const Check& check : report.checks) {
+    if (check.status == Status::kPass) {
+      ++passed;
+    }
     output << "  [" << StatusName(check.status) << "] " << check.id;
     if (!check.message.empty()) {
       output << ": " << check.message;
     }
     output << '\n';
   }
-  if (!report.data.empty()) {
+  const bool show_data =
+      !report.data.empty() && (verbose || !report.data_is_detail);
+  if (show_data) {
     output << report.data.dump(2) << '\n';
+  }
+  if (report.checks.empty()) {
+    return;
+  }
+  output << "\nfastflow " << report.command << ": " << StatusName(report.status)
+         << " (" << passed << " of " << report.checks.size()
+         << " checks passed)\n";
+  if (report.status != Status::kPass) {
+    output
+        << "Look up each check that did not pass at "
+           "https://rocm.github.io/FastFlow-SDK/reference/troubleshooting/\n";
+  }
+  if (!show_data && !report.data.empty()) {
+    output << "Add --verbose for the device and driver details, or --json "
+              "for the full report.\n";
   }
 }
 

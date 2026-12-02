@@ -70,7 +70,12 @@ The wheels need:
 
 --8<-- "README.md:validate"
 
-`fastflow doctor` and `fastflow self-test` exit 0 when everything passes.
+The SDK installs two commands. `fastflow` checks the NPU, driver, and HRX
+runtime; `flm` is FastFlowLM, which lists, runs, and serves models.
+
+`fastflow doctor` and `fastflow self-test` exit 0 when everything passes, and
+their last line says whether every check passed. Add `--verbose` to also print
+the device and driver details, or `--json` for the full report.
 `flm run` downloads the model on first use and needs access to Hugging Face;
 type `/bye` to leave the chat. If a check fails, look it up in
 [Troubleshooting](reference/troubleshooting.md). After installing or changing a
@@ -95,5 +100,15 @@ python -m pip install --upgrade fastflow-sdk
 For a development build, add `--upgrade` to its install command instead.
 `fastflow-sdk` pins each of its packages to its own version, so they move to
 the new build together.
+
+## Moving the virtual environment {#move-venv}
+
+Do not move or rename the virtual environment directory. pip writes the
+environment's absolute path into the `fastflow` and `flm` launchers, so after a
+move they fail, on Windows often without printing an error. Create a new
+environment at the new location and install again instead. Until then,
+`python -m fastflow_sdk_runtime` and `python -m fastflow_sdk_fastflowlm` run
+`fastflow` and `flm` from the moved environment. The
+[standalone archive](#standalone-archive) has no launchers and can be moved.
 
 To build the SDK yourself instead, see [Build from source](build-from-source.md).

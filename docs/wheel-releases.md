@@ -239,6 +239,34 @@ Verify the aggregate ZIP with `fastflow qualify verify` before staging or
 manually publishing. No workflow creates or publishes the release, transfers
 manual evidence, or signs evidence.
 
+### Release notes
+
+A release ships about 40 assets, and most users need none of them. Write the
+release body in this order. The draft text in `release_fastflow_sdk_wheels.yml`
+provides sections 3 to 7:
+
+1. A one-paragraph summary and the source ref, commit, and workflow run.
+2. `## What's new`: the changes since the previous release. The
+   [Release notes](releases.md) page shows this section.
+3. `## Install`: `python -m pip install "fastflow-sdk==<version>"` from PyPI
+   for a stable release, or the package-index command for a development build.
+   Say that no asset needs to be downloaded.
+4. `## First run`: `fastflow doctor`, `fastflow self-test`, `flm list`, and
+   `flm run qwen3:0.6b`, with one sentence on what `fastflow` and `flm` each do.
+5. `## Standalone archive (no Python)`: the `.zip` and `.tar.zst` names and
+   how to run them.
+6. `## Assets`: what each group of assets is for, including the
+   `--find-links` install from downloaded wheels.
+7. `## Install individual components`: `--find-links` installs of
+   `fastflow-sdk-fastflowlm`, `fastflow-sdk-runtime`, and
+   `fastflow-sdk-compiler` from downloaded wheels, with their Python versions.
+   PyPI carries only `fastflow-sdk`.
+8. `## Qualification evidence`: the qualified systems table. The
+   [Hardware and drivers](reference/hardware.md) page shows this section.
+
+Keep the `What's new` and `Qualification evidence` headings exactly as written;
+`build_tools/docs/releases.py` extracts them by title.
+
 `SHA256SUMS` covers the prepared top-level product assets.
 `candidate-SHA256SUMS` separately covers `candidate-manifest.json` and its
 qualification wheels without replacing the release checksum. The nested PEP

@@ -83,6 +83,31 @@ int main() {
   const nlohmann::json reparsed = nlohmann::json::parse(output.str());
   assert(reparsed == value);
 
+  fastflow_sdk::Report detailed = fastflow_sdk::MakeReport("doctor");
+  fastflow_sdk::AddCheck(
+      detailed, {"package.manifest", fastflow_sdk::Status::kPass, "", {}});
+  fastflow_sdk::AddCheck(
+      detailed,
+      {"runtime.library.load", fastflow_sdk::Status::kFail, "missing", {}});
+  detailed.data["probe"] = {{"marker_fact", 1}};
+  detailed.data_is_detail = true;
+  std::ostringstream quiet;
+  fastflow_sdk::RenderHuman(detailed, quiet, false);
+  const std::string quiet_text = quiet.str();
+  assert(quiet_text.find("marker_fact") == std::string::npos);
+  assert(quiet_text.find("--verbose") != std::string::npos);
+  const std::string summary = "fastflow doctor: fail (1 of 2 checks passed)\n";
+  assert(quiet_text.find(summary) != std::string::npos);
+  assert(quiet_text.rfind("fastflow doctor:") == quiet_text.find(summary));
+  std::ostringstream loud;
+  fastflow_sdk::RenderHuman(detailed, loud, true);
+  assert(loud.str().find("marker_fact") != std::string::npos);
+  assert(loud.str().find("marker_fact") < loud.str().find(summary));
+  detailed.data_is_detail = false;
+  std::ostringstream primary;
+  fastflow_sdk::RenderHuman(detailed, primary, false);
+  assert(primary.str().find("marker_fact") != std::string::npos);
+
   fastflow_sdk::Report error = fastflow_sdk::MakeReport("probe");
   fastflow_sdk::AddCheck(error, {"internal.error",
                                  fastflow_sdk::Status::kError,

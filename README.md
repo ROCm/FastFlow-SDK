@@ -12,10 +12,10 @@ with [`llms.txt`](https://rocm.github.io/FastFlow-SDK/llms.txt) for coding agent
 > the iron-tools compiler stack for custom model development and run
 > out-of-the-box FastFlowLM models on AMD Ryzen AI XDNA2 NPUs using the new HRX
 > runtime. Interfaces, packages, models, and supported
-> hardware or driver combinations can change between snapshots. Use a
-> [GitHub Release](https://github.com/ROCm/FastFlow-SDK/releases) for
-> installable artifacts and for the driver versions validated with that
-> build. These packages are not published to PyPI.
+> hardware or driver combinations can change between snapshots. Install
+> releases from PyPI with `pip install fastflow-sdk`; each
+> [GitHub Release](https://github.com/ROCm/FastFlow-SDK/releases) lists the
+> driver versions validated with that build.
 
 > [!TIP]
 > For a higher-level application-serving experience, use [Lemonade Server](https://lemonade-server.ai/),
@@ -27,15 +27,27 @@ It consists of:
   inference
 - **HRX** (HIP Runtime Extended): a runtime that executes NPU applications
 - **iron-tools**: a programming framework and compiler for the AI Engine
-  (AIE) array, formerly MLIR-AIE
-- **iron-ops**: example machine-learning operators built with *iron-tools*
+  (AIE) array, formerly MLIR-AIE. Its Python API for writing NPU designs is
+  also called IRON (`aie.iron`).
+- **IRON operator library**: machine-learning operators built with
+  *iron-tools*, imported as `iron.operators`. Its source is
+  [amd/IRON](https://github.com/amd/IRON), also called iron-ops.
 
-The native `fastflow` CLI ships with the runtime and reports device, driver,
-and runtime health. Building from this repository also pulls additional
+The SDK installs two commands:
+
+- `fastflow` checks and configures the NPU runtime: `fastflow doctor`,
+  `fastflow self-test`, `fastflow probe`, and `fastflow powermode`.
+- `flm` is FastFlowLM's command for models: `flm list`, `flm run`, and
+  `flm serve`.
+
+Building from this repository also pulls additional
 subproject requirements; each subproject has more details. See
 [CONTRIBUTING.md](CONTRIBUTING.md) if you want to change the stack.
 
 ### Key terms
+
+The [glossary](docs/glossary.md) maps the names these parts go by across AMD
+and upstream projects.
 
 - **XDNA2 / NPU2**: the AMD Ryzen™ AI NPU generation targeted by this release.
 - **HRX**: the runtime layer that loads and dispatches NPU applications.
