@@ -379,7 +379,7 @@ class TestFastflowSdkReleaseWheelWorkflow:
         assert "makeLatest: false" not in publish
         assert (
             "Linux and Windows ${{ needs.prepare.outputs.is_prerelease == 'true' "
-            "&& 'prerelease' || 'release' }} wheels"
+            "&& 'prerelease' || 'release' }} of the FastFlow SDK"
         ) in publish
         assert "This release remains a draft until" in publish
         assert "allowUpdates: false" in publish

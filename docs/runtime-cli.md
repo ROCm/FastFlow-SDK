@@ -43,6 +43,16 @@ Global options may precede or follow the command:
 
 The [versioned JSON contract](contracts/runtime-cli-json.md) is intended for
 automation. Human output is informational and is not a stable parsing surface.
+It lists each check and ends with the overall result, the number of checks
+that passed, and each check that did not pass with a link to its
+Troubleshooting entry. Details print as indented `key: value` lines; `doctor`
+and `self-test` print theirs only with `--verbose`, and the JSON report always
+includes them. On a terminal, check results are colored; set `NO_COLOR` to
+turn color off. `--json` output is indented on a terminal and written on one
+line when redirected or piped.
+
+`fastflow` does not run models. FastFlowLM's `flm`, installed alongside it,
+lists, runs, and serves them.
 
 ## Non-mutating behavior
 

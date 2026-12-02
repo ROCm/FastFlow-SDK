@@ -770,6 +770,29 @@ PowerModeResult QueryWindowsKmtPowerMode() {
 
 }  // namespace
 
+bool IsTerminal(StandardStream stream) {
+  DWORD mode = 0;
+  return GetConsoleMode(
+             GetStdHandle(stream == StandardStream::kOutput ? STD_OUTPUT_HANDLE
+                                                            : STD_ERROR_HANDLE),
+             &mode) != 0;
+}
+
+bool EnableTerminalColor(StandardStream stream) {
+  const auto no_color = NativeEnvironmentVariable("NO_COLOR");
+  if (no_color && !no_color->empty()) {
+    return false;
+  }
+  const HANDLE handle = GetStdHandle(
+      stream == StandardStream::kOutput ? STD_OUTPUT_HANDLE : STD_ERROR_HANDLE);
+  DWORD mode = 0;
+  if (GetConsoleMode(handle, &mode) == 0) {
+    return false;
+  }
+  return (mode & ENABLE_VIRTUAL_TERMINAL_PROCESSING) != 0 ||
+         SetConsoleMode(handle, mode | ENABLE_VIRTUAL_TERMINAL_PROCESSING) != 0;
+}
+
 std::filesystem::path ExecutablePath() {
   std::vector<wchar_t> buffer(32768);
   const DWORD length = GetModuleFileNameW(nullptr, buffer.data(),

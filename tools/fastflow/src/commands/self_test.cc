@@ -342,6 +342,7 @@ Report RunSelfTest(const Invocation& invocation) {
   Report report = MakeReport("self-test");
   report.checks = std::move(doctor.checks);
   report.data["doctor"] = std::move(doctor.data);
+  report.data_is_detail = true;
   report.status = doctor.status;
   if (doctor.status != Status::kPass) {
     AddCheck(report, {"self_test.prerequisites",

@@ -32,13 +32,22 @@ struct Report {
   ProductInfo product;
   std::vector<Check> checks;
   nlohmann::json data = nlohmann::json::object();
+  // Human output prints data only with --verbose; JSON always carries it.
+  bool data_is_detail = false;
+};
+
+struct HumanOptions {
+  bool verbose = false;
+  bool color = false;
 };
 
 const char* StatusName(Status status);
 int ExitCode(const Report& report);
 nlohmann::json ToJson(const Report& report);
-void RenderJson(const Report& report, std::ostream& output);
-void RenderHuman(const Report& report, std::ostream& output);
+void RenderJson(const Report& report, std::ostream& output,
+                bool indent = false);
+void RenderHuman(const Report& report, std::ostream& output,
+                 const HumanOptions& options);
 void AddCheck(Report& report, Check check);
 Report MakeReport(std::string command);
 
